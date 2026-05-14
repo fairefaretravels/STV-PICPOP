@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Pop & Smash Pics</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;}
+:root{--bg:#12003a;--card:#2a0a50;}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:'Nunito',sans-serif;}
+
+/* Stars */
+#stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.star{position:absolute;width:2px;height:2px;background:rgba(255,255,255,0.6);border-radius:50%;animation:tw var(--d) ease-in-out infinite;}
+@keyframes tw{0%,100%{opacity:.2;}50%{opacity:1;}}
+
+/* ── SETUP SCREEN ── */
+#setup{position:fixed;inset:0;z-index:400;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:28px 20px 24px;overflow-y:auto;background:rgba(10,0,30,0.97);}
+.setup-title{font-size:28px;font-weight:900;color:#fff;letter-spacing:2px;text-align:center;margin-bottom:4px;}
+.setup-sub{font-size:14px;color:rgba(255,255,255,0.45);text-align:center;margin-bottom:22px;line-height:1.5;}
+
+.upload-zone{width:100%;max-width:420px;border:2px dashed rgba(199,125,255,0.5);border-radius:20px;padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;transition:border-color .2s;margin-bottom:18px;}
+.upload-zone:active{border-color:#c77dff;}
+.upload-zone .uz-icon{font-size:40px;}
+.upload-zone .uz-label{font-size:15px;font-weight:700;color:rgba(255,255,255,0.7);text-align:center;}
+.upload-zone .uz-hint{font-size:12px;color:rgba(255,255,255,0.35);text-align:center;}
+#file-input{display:none;}
+
+/* Photo preview grid */
+#photo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;max-width:420px;margin-bottom:18px;min-height:0;}
+.photo-thumb{position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid rgba(199,125,255,0.5);}
+.photo-thumb img{width:100%;height:100%;object-fit:cover;}
+.photo-thumb .del-btn{position:absolute;top:-2px;right:-2px;width:22px;height:22px;background:#ff6bcb;border:none;border-radius:50%;color:#fff;font-size:13px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;}
+.photo-count{font-size:13px;color:rgba(255,255,255,0.4);text-align:center;margin-bottom:4px;}
+
+.start-btn{padding:15px 44px;border-radius:99px;border:none;background:linear-gradient(135deg,#c77dff,#6bcbff);color:#fff;font-size:19px;font-weight:900;font-family:'Nunito',sans-serif;cursor:pointer;letter-spacing:1px;box-shadow:0 4px 28px rgba(199,125,255,0.55);transition:transform .1s;width:100%;max-width:320px;text-align:center;}
+.start-btn:disabled{opacity:.35;pointer-events:none;}
+.start-btn:active{transform:scale(.95);}
+.privacy-note{font-size:11px;color:rgba(255,255,255,0.25);text-align:center;margin-top:14px;line-height:1.5;max-width:320px;}
+
+/* ── GAME ── */
+#app{display:flex;flex-direction:column;height:100dvh;padding:14px 14px 20px;max-width:500px;margin:0 auto;position:relative;}
+
+#hud{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;position:relative;z-index:2;}
+.hud-box{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:18px;padding:6px 18px;display:flex;flex-direction:column;align-items:center;}
+.hud-box .lbl{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.4);}
+.hud-box .val{font-size:26px;font-weight:900;line-height:1;}
+#score-val{color:#ffd93d;}
+#level-val{color:#c77dff;}
+#lives-box{display:flex;gap:5px;font-size:24px;}
+
+#timer-track{height:8px;background:rgba(255,255,255,0.08);border-radius:99px;overflow:hidden;margin-bottom:8px;position:relative;z-index:2;}
+#timer-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#a8ff78,#6bcbff,#c77dff);transition:width .95s linear,background .6s;}
+
+#affirm-wrap{height:40px;display:flex;align-items:center;justify-content:center;margin-bottom:4px;position:relative;z-index:2;}
+#affirm-text{font-size:22px;font-weight:900;letter-spacing:4px;text-transform:uppercase;opacity:0;transform:scale(.6) translateY(6px);transition:opacity .12s,transform .18s cubic-bezier(.34,1.56,.64,1);text-shadow:0 0 24px currentColor;}
+#affirm-text.show{opacity:1;transform:scale(1) translateY(0);}
+
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;flex:1;align-content:center;position:relative;z-index:2;}
+
+.hole-wrap{position:relative;aspect-ratio:1;}
+.hole-shadow{position:absolute;bottom:-4px;left:10%;right:10%;height:55%;border-radius:50%;background:rgba(0,0,0,0.5);filter:blur(6px);}
+.hole-bg{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 40% 35%,#2e0f5a,#130430);border:2px solid rgba(255,255,255,0.06);}
+
+.critter-btn{position:absolute;inset:0;border-radius:50%;border:none;background:transparent;cursor:pointer;z-index:3;display:flex;align-items:center;justify-content:center;transform:translateY(106%) scale(.4);transition:transform .22s cubic-bezier(.34,1.56,.64,1);outline:none;overflow:hidden;}
+.critter-btn.up{transform:translateY(0) scale(1);}
+.critter-btn.smashed{transform:scale(1.4);transition:transform .07s;pointer-events:none;}
+.critter-btn.gone{transform:translateY(112%) scale(.3);transition:transform .18s ease-in;pointer-events:none;}
+
+.critter-face{position:absolute;inset:8%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(22px,7vw,40px);border:3px solid rgba(255,255,255,0.25);overflow:hidden;background:#2e0f5a;}
+.critter-face img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+
+/* Floating score */
+.score-pop{position:fixed;font-size:16px;font-weight:900;letter-spacing:1px;pointer-events:none;z-index:200;transform:translate(-50%,-50%);animation:floatUp .7s ease-out forwards;text-shadow:0 2px 8px rgba(0,0,0,0.6);white-space:nowrap;}
+@keyframes floatUp{0%{opacity:1;transform:translate(-50%,-50%) scale(1.2);}60%{opacity:1;}100%{opacity:0;transform:translate(-50%,-90px) scale(.8);}}
+
+/* Particles */
+.particle{position:fixed;width:9px;height:9px;border-radius:50%;pointer-events:none;z-index:199;animation:pBurst .55s ease-out forwards;}
+@keyframes pBurst{0%{opacity:1;transform:translate(-50%,-50%) scale(1);}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.1);}}
+
+/* End overlay */
+#overlay{position:fixed;inset:0;background:rgba(10,0,30,.9);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:300;backdrop-filter:blur(8px);}
+.ov-emoji{font-size:66px;animation:bop .65s ease-in-out infinite alternate;}
+@keyframes bop{from{transform:translateY(0) rotate(-3deg);}to{transform:translateY(-12px) rotate(3deg);}}
+.ov-title{font-size:30px;font-weight:900;color:#fff;letter-spacing:3px;text-align:center;}
+.ov-affirm{font-size:24px;font-weight:900;letter-spacing:4px;text-transform:uppercase;text-align:center;text-shadow:0 0 24px currentColor;}
+.ov-sub{font-size:14px;color:rgba(255,255,255,0.5);text-align:center;padding:0 28px;line-height:1.55;}
+.ov-score{font-size:46px;font-weight:900;color:#ffd93d;text-shadow:0 0 24px #ffd93d88;display:none;}
+.ov-btn{margin-top:6px;padding:14px 44px;border-radius:99px;border:none;background:linear-gradient(135deg,#c77dff,#6bcbff);color:#fff;font-size:18px;font-weight:900;font-family:'Nunito',sans-serif;cursor:pointer;letter-spacing:1px;box-shadow:0 4px 28px rgba(199,125,255,0.55);transition:transform .1s;}
+.ov-btn:active{transform:scale(.94);}
+.ov-change{margin-top:2px;background:none;border:none;color:rgba(255,255,255,0.35);font-family:'Nunito',sans-serif;font-size:13px;cursor:pointer;padding:6px;}
+
+@keyframes missFlash{0%,100%{background:var(--bg);}40%{background:rgba(255,50,50,0.18);}}
+body.miss-flash{animation:missFlash .35s ease-out;}
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<!-- SETUP -->
+<div id="setup">
+  <div class="setup-title">🌟 POP &amp; SMASH</div>
+  <div class="setup-sub">Upload photos of anyone you love —<br>family, friends, pets — and pop them!</div>
+
+  <div class="upload-zone" id="upload-zone">
+    <div class="uz-icon">📸</div>
+    <div class="uz-label">Tap to add photos</div>
+    <div class="uz-hint">Choose as many as you like — they'll all take turns!</div>
+    <input type="file" id="file-input" accept="image/*" multiple>
+  </div>
+
+  <div class="photo-count" id="photo-count" style="display:none"></div>
+  <div id="photo-grid"></div>
+
+  <button class="start-btn" id="start-btn" disabled>Add photos to play 🚀</button>
+  <div class="privacy-note">📵 Your photos never leave your device.<br>Nothing is uploaded or shared anywhere.</div>
+</div>
+
+<!-- GAME -->
+<div id="app" style="display:none;">
+  <div id="hud">
+    <div class="hud-box">
+      <span class="lbl">Score</span>
+      <span class="val" id="score-val">0</span>
+    </div>
+    <div id="lives-box"></div>
+    <div class="hud-box">
+      <span class="lbl">Level</span>
+      <span class="val" id="level-val">1</span>
+    </div>
+  </div>
+  <div id="timer-track"><div id="timer-fill" style="width:100%"></div></div>
+  <div id="affirm-wrap"><div id="affirm-text"></div></div>
+  <div id="grid"></div>
+</div>
+
+<div id="overlay">
+  <div class="ov-emoji" id="ov-emoji">🌟</div>
+  <div class="ov-title" id="ov-title">TIME'S UP!</div>
+  <div class="ov-affirm" id="ov-affirm" style="color:#ffd93d">YOU ARE AMAZING</div>
+  <div class="ov-sub" id="ov-sub">Every tap is a win!</div>
+  <div class="ov-score" id="ov-score"></div>
+  <button class="ov-btn" id="ov-btn">PLAY AGAIN 🚀</button>
+  <button class="ov-change" id="ov-change">Change photos</button>
+</div>
+
+<script>
+const DURATION = 50;
+const AFFIRMATIONS = [
+  {text:'BEAUTIFUL',  color:'#ff6bcb'},
+  {text:'BRILLIANT',  color:'#ffd93d'},
+  {text:'SMART',      color:'#6bcbff'},
+  {text:'RICH',       color:'#a8ff78'},
+  {text:'GO GETTA',   color:'#ff9a56'},
+  {text:'POWERFUL',   color:'#c77dff'},
+  {text:'WORTHY',     color:'#56ffd5'},
+  {text:'UNSTOPPABLE',color:'#ff7b7b'},
+  {text:'WINNING',    color:'#ffd93d'},
+  {text:'BLESSED',    color:'#ff6bcb'},
+  {text:'MAGNETIC',   color:'#6bcbff'},
+  {text:'THRIVING',   color:'#a8ff78'},
+];
+const GLOWS = ['#c77dff','#6bcbff','#ff6bcb','#a8ff78','#ff9a56','#56ffd5','#ffd93d','#ff7b7b'];
+const FALLBACK = ['🐱','🐸','🦊','🐼','🐰','🦁','🌸','🦋'];
+
+// Stars
+(function(){
+  const layer=document.getElementById('stars');
+  for(let i=0;i<60;i++){
+    const s=document.createElement('div'); s.className='star';
+    s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${1.5+Math.random()*3}s;animation-delay:${Math.random()*3}s;`;
+    layer.appendChild(s);
+  }
+})();
+
+// ── Photo management ─────────────────────────────────────
+let photoDataURLs = [];
+
+const fileInput   = document.getElementById('file-input');
+const uploadZone  = document.getElementById('upload-zone');
+const photoGrid   = document.getElementById('photo-grid');
+const photoCount  = document.getElementById('photo-count');
+const startBtn    = document.getElementById('start-btn');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('dragover', e => e.preventDefault());
+uploadZone.addEventListener('drop', e => { e.preventDefault(); handleFiles(e.dataTransfer.files); });
+fileInput.addEventListener('change', () => handleFiles(fileInput.files));
+
+function handleFiles(files) {
+  Array.from(files).forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      photoDataURLs.push(e.target.result);
+      renderThumbs();
+    };
+    reader.readAsDataURL(file);
+  });
+  fileInput.value = '';
+}
+
+function renderThumbs() {
+  photoGrid.innerHTML = '';
+  photoDataURLs.forEach((src, i) => {
+    const wrap = document.createElement('div'); wrap.className = 'photo-thumb';
+    const img = document.createElement('img'); img.src = src;
+    const del = document.createElement('button'); del.className = 'del-btn'; del.textContent = '×';
+    del.addEventListener('pointerdown', e => { e.stopPropagation(); photoDataURLs.splice(i,1); renderThumbs(); });
+    wrap.appendChild(img); wrap.appendChild(del);
+    photoGrid.appendChild(wrap);
+  });
+  const n = photoDataURLs.length;
+  if (n > 0) {
+    photoCount.textContent = `${n} photo${n>1?'s':''} added`;
+    photoCount.style.display = 'block';
+    startBtn.textContent = `LET'S PLAY! 🚀`;
+    startBtn.disabled = false;
+  } else {
+    photoCount.style.display = 'none';
+    startBtn.textContent = 'Add photos to play 🚀';
+    startBtn.disabled = true;
+  }
+}
+
+startBtn.addEventListener('click', () => {
+  if (photoDataURLs.length === 0) return;
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  startGame();
+});
+
+// ── Game state ───────────────────────────────────────────
+let score=0,lives=3,combo=0,maxCombo=0,level=1;
+let timeLeft=DURATION,gameActive=false;
+let cells=[],timers=[];
+let spawnTimer=null,clockTimer=null;
+let lastAffirmIdx=-1,affirmTO=null;
+let photoQueue=[], photoQueueIdx=0;
+
+const grid      = document.getElementById('grid');
+const overlay   = document.getElementById('overlay');
+const ovEmoji   = document.getElementById('ov-emoji');
+const ovTitle   = document.getElementById('ov-title');
+const ovAffirm  = document.getElementById('ov-affirm');
+const ovSub     = document.getElementById('ov-sub');
+const ovScore   = document.getElementById('ov-score');
+const ovBtn     = document.getElementById('ov-btn');
+const ovChange  = document.getElementById('ov-change');
+const scoreEl   = document.getElementById('score-val');
+const levelEl   = document.getElementById('level-val');
+const livesEl   = document.getElementById('lives-box');
+const timerFill = document.getElementById('timer-fill');
+const affirmEl  = document.getElementById('affirm-text');
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function nextPhoto() {
+  if(photoQueue.length===0){photoQueue=shuffleArray(photoDataURLs);photoQueueIdx=0;}
+  const src=photoQueue[photoQueueIdx%photoQueue.length];
+  photoQueueIdx++;
+  return src;
+}
+
+function buildGrid(){
+  grid.innerHTML=''; cells=[]; timers=[];
+  photoQueue=shuffleArray(photoDataURLs); photoQueueIdx=0;
+  for(let i=0;i<12;i++){
+    const wrap=document.createElement('div'); wrap.className='hole-wrap';
+    const shadow=document.createElement('div'); shadow.className='hole-shadow';
+    const bg=document.createElement('div'); bg.className='hole-bg';
+    const btn=document.createElement('button'); btn.className='critter-btn'; btn.setAttribute('aria-label','critter');
+    const face=document.createElement('div'); face.className='critter-face';
+    btn.appendChild(face); wrap.appendChild(shadow); wrap.appendChild(bg); wrap.appendChild(btn);
+    grid.appendChild(wrap);
+    cells.push({wrap,btn,face,up:false,glowIdx:0});
+    timers.push(null);
+    btn.addEventListener('pointerdown',e=>{e.preventDefault();smash(i);});
+  }
+}
+
+function updateLives(){
+  livesEl.innerHTML='';
+  for(let i=0;i<3;i++){const s=document.createElement('span');s.textContent=i<lives?'❤️':'🖤';livesEl.appendChild(s);}
+}
+
+function showAffirm(aff){
+  affirmEl.textContent=aff.text; affirmEl.style.color=aff.color;
+  affirmEl.classList.add('show');
+  clearTimeout(affirmTO);
+  affirmTO=setTimeout(()=>affirmEl.classList.remove('show'),950);
+}
+
+function pickAffirm(){
+  let idx; do{idx=Math.floor(Math.random()*AFFIRMATIONS.length);}while(idx===lastAffirmIdx);
+  lastAffirmIdx=idx; return AFFIRMATIONS[idx];
+}
+
+function burst(x,y,color){
+  for(let i=0;i<10;i++){
+    const p=document.createElement('div'); p.className='particle';
+    const angle=(i/10)*Math.PI*2+Math.random()*.4;
+    const dist=30+Math.random()*36;
+    p.style.cssText=`left:${x}px;top:${y}px;background:${color};--dx:${Math.cos(angle)*dist}px;--dy:${Math.sin(angle)*dist}px;`;
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),600);
+  }
+}
+
+function floatText(x,y,text,color){
+  const el=document.createElement('div'); el.className='score-pop';
+  el.style.cssText=`left:${x}px;top:${y}px;color:${color};`;
+  el.textContent=text; document.body.appendChild(el);
+  setTimeout(()=>el.remove(),750);
+}
+
+function upCell(idx){
+  const c=cells[idx]; if(c.up||!gameActive) return;
+  const gi=Math.floor(Math.random()*GLOWS.length); c.glowIdx=gi;
+  const glow=GLOWS[gi];
+  c.face.style.borderColor=glow+'99';
+  c.face.style.boxShadow=`0 0 16px ${glow}44 inset`;
+
+  // Use photo or fallback emoji
+  c.face.innerHTML='';
+  if(photoDataURLs.length>0){
+    const img=document.createElement('img'); img.src=nextPhoto();
+    c.face.style.fontSize='0';
+    c.face.appendChild(img);
+  } else {
+    c.face.style.fontSize='clamp(22px,7vw,40px)';
+    c.face.textContent=FALLBACK[Math.floor(Math.random()*FALLBACK.length)];
+  }
+
+  c.up=true;
+  requestAnimationFrame(()=>c.btn.classList.add('up'));
+  const stayMs=Math.max(550,1700-level*110)+Math.random()*300;
+  timers[idx]=setTimeout(()=>{ if(c.up) missCell(idx); },stayMs);
+}
+
+function missCell(idx){
+  const c=cells[idx]; if(!c.up) return;
+  c.up=false; c.btn.classList.remove('up'); c.btn.classList.add('gone');
+  setTimeout(()=>c.btn.classList.remove('gone'),250);
+  combo=0; lives--; updateLives();
+  document.body.classList.add('miss-flash');
+  setTimeout(()=>document.body.classList.remove('miss-flash'),360);
+  if(lives<=0) endGame(false);
+}
+
+function smash(idx){
+  if(!gameActive) return;
+  const c=cells[idx]; if(!c.up) return;
+  clearTimeout(timers[idx]);
+  c.up=false; combo++; if(combo>maxCombo) maxCombo=combo;
+  const pts=combo>=6?4:combo>=4?3:combo>=2?2:1;
+  score+=pts; scoreEl.textContent=score;
+  level=1+Math.floor(score/12); levelEl.textContent=level;
+  showAffirm(pickAffirm());
+  const rect=c.btn.getBoundingClientRect();
+  const cx=rect.left+rect.width/2, cy=rect.top+rect.height/2;
+  const glow=GLOWS[c.glowIdx];
+  burst(cx,cy,glow);
+  floatText(cx,cy,combo>=3?`+${pts} 🔥`:`+${pts}`,glow);
+  c.btn.classList.add('smashed');
+  setTimeout(()=>{
+    c.btn.classList.remove('up','smashed'); c.btn.classList.add('gone');
+    setTimeout(()=>c.btn.classList.remove('gone'),220);
+  },110);
+}
+
+function spawnLoop(){
+  if(!gameActive) return;
+  const avail=cells.map((c,i)=>c.up?-1:i).filter(i=>i>=0);
+  if(avail.length>0){
+    const count=Math.min(1+Math.floor(level/3),3);
+    avail.sort(()=>Math.random()-.5).slice(0,count).forEach(upCell);
+  }
+  const delay=Math.max(440,1100-level*65);
+  spawnTimer=setTimeout(spawnLoop,delay);
+}
+
+function startClock(){
+  timerFill.style.width='100%';
+  timerFill.style.background='linear-gradient(90deg,#a8ff78,#6bcbff,#c77dff)';
+  clockTimer=setInterval(()=>{
+    timeLeft--;
+    const pct=(timeLeft/DURATION)*100;
+    timerFill.style.width=pct+'%';
+    if(pct<25) timerFill.style.background='#ff6bcb';
+    else if(pct<50) timerFill.style.background='linear-gradient(90deg,#ffd93d,#ff9a56)';
+    if(timeLeft<=0) endGame(true);
+  },1000);
+}
+
+function startGame(){
+  score=0;lives=3;combo=0;maxCombo=0;level=1;timeLeft=DURATION;gameActive=true;
+  scoreEl.textContent='0'; levelEl.textContent='1';
+  affirmEl.classList.remove('show'); ovScore.style.display='none';
+  overlay.style.display='none';
+  updateLives(); buildGrid(); spawnLoop(); startClock();
+}
+
+function endGame(timeUp){
+  gameActive=false;
+  clearTimeout(spawnTimer); clearInterval(clockTimer);
+  cells.forEach((c,i)=>{clearTimeout(timers[i]);c.btn.classList.remove('up');});
+  const aff=pickAffirm(), big=score>=25;
+  ovEmoji.textContent=timeUp?(big?'🏆':'⭐'):'💔';
+  ovTitle.textContent=timeUp?(big?'LEGENDARY!':'TIME\'S UP!'):'YOU GOT THIS!';
+  ovAffirm.textContent=aff.text; ovAffirm.style.color=aff.color;
+  ovSub.textContent=maxCombo>=4?`Max combo: ${maxCombo}x 🔥  Unstoppable!`:'Every tap is a win. Keep going, GO GETTA!';
+  ovScore.textContent=score; ovScore.style.display='block';
+  overlay.style.display='flex';
+}
+
+ovBtn.addEventListener('click', startGame);
+ovChange.addEventListener('click', ()=>{
+  gameActive=false; clearTimeout(spawnTimer); clearInterval(clockTimer);
+  overlay.style.display='none';
+  document.getElementById('app').style.display='none';
+  document.getElementById('setup').style.display='flex';
+});
+</script>
+</body>
+</html>
